@@ -28,9 +28,8 @@ weather_label_2:   "WA"
 cloudinary_cloud:             "dybmaxwvb"
 cloudinary_folder:            "hhh-album"
 cloudinary_folder_bonus:      "grandparents-bonus-album"
-cloudinary_upload_preset:     "hhh-upload"
-cloudinary_upload_preset_bonus: "hhh-bonus"
 cloudinary_tag:               "hhh"
+upload_site:                  "grandparents"
 
 # ── Background options ───────────────────────
 bg_modes:
@@ -45,10 +44,5 @@ show_chores:       false
 show_map:          true
 show_upload:       false
 
+
 calendar_type:     "apple"
-
-# ── Upload page ──────────────────────────────
-upload_password:   "7117"
-
-# ── Unsplash ─────────────────────────────────
-unsplash_key:      "uVlnR0MpCzzax-Zw8ViI6VOCJuo4z6H0G41lnZUgrWI"
