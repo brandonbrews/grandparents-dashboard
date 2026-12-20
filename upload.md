@@ -206,9 +206,10 @@ title: Upload Photos
         }{% if site.cloudinary_folder_bonus and site.cloudinary_folder_bonus != '' %},{% endif %}
         {% endif %}
         {% if site.cloudinary_folder_bonus and site.cloudinary_folder_bonus != '' %}
+        {% assign bonus_label_auto = site.cloudinary_folder_bonus | replace: '-', ' ' | capitalize %}
         {
             key:  "bonus",
-            name: "{{ site.cloudinary_folder_bonus | replace: '-', ' ' | capitalize }}",
+            name: "{{ site.cloudinary_bonus_label | default: bonus_label_auto }}",
             desc: "Bonus album",
             icon: "⭐"
         }

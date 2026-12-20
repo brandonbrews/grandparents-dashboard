@@ -27,7 +27,8 @@ weather_label_2:   "WA"
 # ── Cloudinary ───────────────────────────────
 cloudinary_cloud:             "dybmaxwvb"
 cloudinary_folder:            "hhh-album"
-cloudinary_folder_bonus:      "grandparents-bonus-album"
+cloudinary_folder_bonus:      "hhh-bonus-album"   # tag the hhh-bonus upload preset applies
+cloudinary_bonus_label:       "Grandparents bonus album"
 cloudinary_tag:               "hhh"
 upload_site:                  "grandparents"
 
