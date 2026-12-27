@@ -197,23 +197,18 @@ title: Upload Photos
      * Single-entry = selector hidden.
      */
     var ALBUMS = [
-        {% if site.cloudinary_folder and site.cloudinary_folder != '' %}
         {
             key:  "main",
-            name: "{{ site.cloudinary_folder | replace: '-', ' ' | capitalize }}",
+            name: "{{ site.cloudinary_main_label }}",
             desc: "Main family photos",
             icon: "🏠"
-        }{% if site.cloudinary_folder_bonus and site.cloudinary_folder_bonus != '' %},{% endif %}
-        {% endif %}
-        {% if site.cloudinary_folder_bonus and site.cloudinary_folder_bonus != '' %}
-        {% assign bonus_label_auto = site.cloudinary_folder_bonus | replace: '-', ' ' | capitalize %}
+        },
         {
             key:  "bonus",
-            name: "{{ site.cloudinary_bonus_label | default: bonus_label_auto }}",
+            name: "{{ site.cloudinary_bonus_label }}",
             desc: "Bonus album",
             icon: "⭐"
         }
-        {% endif %}
     ];
 
     var selectedFiles = [];

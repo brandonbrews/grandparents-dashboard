@@ -26,10 +26,9 @@ weather_label_2:   "WA"
 
 # ── Cloudinary ───────────────────────────────
 cloudinary_cloud:             "dybmaxwvb"
-cloudinary_folder:            "hhh-album"
-cloudinary_folder_bonus:      "hhh-bonus-album"   # tag the hhh-bonus upload preset applies
+photos_api:                   "https://sheets-proxy.brandonhorn.workers.dev/photos"   # lists the albums, once a device has the PIN
+cloudinary_main_label:        "Grandparents album"
 cloudinary_bonus_label:       "Grandparents bonus album"
-cloudinary_tag:               "hhh"
 upload_site:                  "grandparents"
 
 # ── Background options ───────────────────────
