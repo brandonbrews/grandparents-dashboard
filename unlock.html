@@ -1,0 +1,90 @@
+---
+title: Unlock
+permalink: /unlock/
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Dashboard PIN</title>
+<link rel="icon" type="image/svg+xml" href="{{ site.baseurl }}/assets/img/favicon.svg">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { font-size: clamp(16px, calc(0.5vw + 1.2vh), 30px); }
+  body {
+    min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1rem;
+    background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center;
+  }
+  form { width: 100%; max-width: 21rem; }
+  h1 { font-size: 1.7rem; }
+  #msg { min-height: 2.8em; margin: .5rem 0 .6rem; display: grid; place-items: center; font-size: 1.1rem; }
+  #msg.error { color: #ffb4ac; }
+  #dots { display: flex; justify-content: center; gap: .8rem; margin-bottom: 1rem; }
+  #dots i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #8b949e; }
+  #dots i.on { background: #ffd166; border-color: #ffd166; }
+  #keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+  #keys button {
+    min-height: 4rem; border-radius: 1rem; border: 1px solid #30363d; background: #21262d; color: #fff;
+    font: 700 1.7rem system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  #keys button:active { background: #1f6feb; }
+  #keys button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  #keys button.word { font-size: 1.1rem; }
+  #lock.busy #keys { opacity: .5; pointer-events: none; }
+  @media (max-height: 520px) { #keys { grid-template-columns: repeat(6, 1fr); } #keys button { min-height: 3rem; } #msg { min-height: 1.4em; } }
+</style>
+</head>
+<body>
+<form id="lock">
+  <h1>🔒 Enter the PIN</h1>
+  <p id="msg" role="status">You only need it once on this device.</p>
+  <div id="dots" role="img" aria-label="0 of 6 numbers entered"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="keys"></div>
+</form>
+<script>
+(function () {
+  /* The PIN is checked by the worker, which limits wrong guesses. It isn't in this file, because this file is public. */
+  var API = '{{ site.workouts_api }}', BASE = '{{ site.baseurl }}', pin = '', busy = false;
+  var form = document.getElementById('lock'), msg = document.getElementById('msg'), dots = document.getElementById('dots');
+
+  /* Go back to the page they asked for, but never to another site */
+  function leave() {
+    var next = new URLSearchParams(location.search).get('next') || '';
+    location.replace(next.indexOf(BASE + '/') === 0 && next.indexOf(BASE + '/unlock') !== 0 ? next : BASE + '/');
+  }
+  function say(text, error) { msg.textContent = text; msg.className = error ? 'error' : ''; }
+  function show() {
+    dots.querySelectorAll('i').forEach(function (d, k) { d.className = k < pin.length ? 'on' : ''; });
+    dots.setAttribute('aria-label', pin.length + ' of 6 numbers entered');
+  }
+  function press(k) {
+    if (busy) return;
+    if (k === 'Clear') pin = ''; else if (k === '⌫') pin = pin.slice(0, -1); else if (pin.length < 6) pin += k;
+    show(); if (pin.length === 6) check();
+  }
+  async function check() {
+    busy = true; form.className = 'busy'; say('Checking…');
+    try {
+      var r = await fetch(API + '/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin }) });
+      var d = await r.json();
+      if (r.ok) { localStorage.setItem('gpDeviceKey', d.key); leave(); return; }
+      say(d.error + (r.status === 401 ? d.left ? ' ' + d.left + (d.left === 1 ? ' try' : ' tries') + ' left.' : ' No tries left for an hour.' : ''), true);
+    } catch (e) { say('Couldn’t check the PIN. Check the internet connection.', true); }
+    pin = ''; busy = false; form.className = ''; show();
+  }
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', '⌫'].forEach(function (k) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+    if (k === 'Clear') b.className = 'word';
+    if (k === '⌫') b.setAttribute('aria-label', 'Delete');
+    b.onclick = function () { press(k); }; document.getElementById('keys').appendChild(b);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫');
+  });
+  if (localStorage.getItem('gpDeviceKey')) leave();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {summary, stepOf, monday} from './summary.js';
+
+const day = (n, feel = 'good') => ({date: new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10), feel});
+const plan = {people: [
+  {id: 'one', name: 'One', goals: [{from: '2027-01-04', days: 3}, {from: '2027-02-01', days: 4}], days: [], walk: {minutes: [5, 7, 10]}},
+  {id: 'two', name: 'Two', goals: [{from: '2027-01-04', days: 5}], days: [], walk: {minutes: [5]}}]};
+const did = (person, date, kind = 'walk', feel = 'good') => ({id: person + date + kind, person, date, kind, title: 'x', minutes: 5, feel, vest: 0});
+
+test('weeks start on Monday', () => { assert.equal(monday('2027-01-10'), '2027-01-04'); assert.equal(monday('2027-01-11'), '2027-01-11'); });
+test('a step needs both six good sessions and two weeks', () => {
+  assert.equal(stepOf([0, 1, 2, 3, 4, 5].map(n => day(n)), 4), 0);          // six in a week
+  assert.equal(stepOf([0, 3, 7, 10, 14].map(n => day(n)), 4), 0);           // two weeks, five sessions
+  assert.equal(stepOf([0, 3, 7, 10, 13, 14].map(n => day(n)), 4), 1);
+});
+test('a hard or painful session drops a step, never below the first', () => {
+  const up = [0, 3, 7, 10, 13, 14].map(n => day(n));
+  assert.equal(stepOf([...up, day(17, 'hard')], 4), 0);
+  assert.equal(stepOf([day(0, 'hurt')], 4), 0);
+});
+test('a person’s workout days come through untouched', () => assert.deepEqual(summary({people: [{...plan.people[0], days: [{id: 'a'}]}]}, [], '2027-01-06').people[0].days, [{id: 'a'}]));
+test('steps stop at the last one', () => assert.equal(stepOf(Array.from({length: 200}, (_, n) => day(n)), 2), 2));
+test('a day counts once and the score stops at 100', () => {
+  const rows = [did('one', '2027-01-04'), did('one', '2027-01-04', 'strength'), did('one', '2027-01-05'), did('two', '2027-01-04')];
+  let [one, two] = summary(plan, rows, '2027-01-06').people;
+  assert.deepEqual([one.week, one.score, two.week, two.score], [2, 67, 1, 20]);
+  [one] = summary(plan, [...rows, did('one', '2027-01-06'), did('one', '2027-01-07'), did('one', '2027-01-08')], '2027-01-08').people;
+  assert.deepEqual([one.week, one.score, one.weeksMet, one.streak], [5, 100, 1, 1]);
+});
+test('raising the goal later leaves past weeks alone', () => {
+  const rows = ['2027-01-25', '2027-01-26', '2027-01-27', '2027-02-01', '2027-02-02', '2027-02-03'].map(d => did('one', d));
+  const [one] = summary(plan, rows, '2027-02-03').people;
+  assert.deepEqual([one.goal, one.weeksMet, one.score, one.streak], [4, 1, 75, 1]);
+});

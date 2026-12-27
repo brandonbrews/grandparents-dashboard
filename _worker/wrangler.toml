@@ -1,0 +1,11 @@
+name = "grandparents-workouts"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://brandonbrews.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "grandparents-workouts"
+database_id = "02c88ecc-ad36-4354-b173-47717c58acfa"

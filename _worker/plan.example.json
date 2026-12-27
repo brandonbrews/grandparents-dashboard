@@ -1,0 +1,20 @@
+{
+  "people": [
+    {
+      "id": "one", "name": "Person One", "emoji": "🌻",
+      "goals": [{"from": "2026-01-05", "days": 3}],
+      "easy": ["knees"],
+      "before": "Shown before every workout.",
+      "days": [
+        {"id": "a", "name": "Chair day", "moves": [
+          {"move": "seated_march", "secs": [30, 45, 60, 60, 60]},
+          {"move": "sit_stand", "reps": [4, 5, 6, 8, 10], "sets": [1, 1, 2, 2, 2], "note": ["Push up with both hands."]},
+          {"move": "wall_push", "reps": [5, 8], "to": 2},
+          {"move": "counter_push", "reps": [5, 5, 5, 6, 8], "from": 3}
+        ]}
+      ],
+      "gentle": [{"move": "breathe", "secs": [60]}],
+      "walk": {"minutes": [5, 7, 10, 12, 15], "note": ["Flat ground."], "vest": false}
+    }
+  ]
+}
