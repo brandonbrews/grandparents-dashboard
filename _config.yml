@@ -44,6 +44,10 @@ show_calendar:     true
 show_chores:       false
 show_map:          true
 show_upload:       false
+show_workouts:     true
+
+# ── PIN and workouts (the Cloudflare Worker in _worker/) ──
+workouts_api:      "https://grandparents-workouts.brandonhorn.workers.dev"
 
 
 calendar_type:     "apple"

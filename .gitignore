@@ -1,2 +1,6 @@
 client_secret.json
 token.json
+
+_worker/.wrangler/
+_worker/.dev.vars
+_worker/plan.json

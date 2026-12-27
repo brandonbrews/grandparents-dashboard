@@ -1,0 +1,11 @@
+name = "grandparents-workouts"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://brandonbrews.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "grandparents-workouts"
+database_id = "00000000-0000-0000-0000-000000000000"   # filled in when the database is made
