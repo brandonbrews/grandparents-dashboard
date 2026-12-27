@@ -135,8 +135,17 @@ mobile: true
   }
   function sum(p, d) { var b = G.build(d.moves, p.step.strength, sore(p)); return plural(b.moves.length, 'exercise') + ', about ' + Math.max(3, Math.round(length(b.moves) / 60)) + ' minutes'; }
   function length(moves) { return moves.reduce(function (t, m) { var one = m.secs || m.reps * 5; return t + 35 + m.sets * one * (G.MOVES[m.id].each ? 2 : 1) + (m.sets - 1) * 45; }, 0); }
+  /* After an operation: the surgeon's and therapist's exercises replace ours, and doing them or walking still counts. */
+  function recovering(p) {
+    screen('pick', '<div class="gw-top"><h1>' + esc(p.emoji + ' ' + p.name) + '</h1><button data-go="board">‹ Leaderboard</button></div>' +
+      '<div class="gw-note"><b>Recovery time.</b> ' + esc(p.recovery) + '</div><div class="gw-two"><div><h2>What did you do?</h2><div class="gw-pick">' +
+      '<button data-go="therapy">I did my therapy exercises</button><button data-go="walk">I went for a walk</button><button data-go="past">📖 Past workouts</button></div></div>' +
+      '<div class="gw-stop"><b>Call 911</b> for chest pain or sudden trouble breathing. <b>Call the surgeon’s office right away</b> for new pain, swelling or redness in your calf, a fever, more redness or drainage at the wound, pain that’s getting worse, or a fall.</div></div>',
+      { board: board, therapy: function () { walk(p, 1); }, walk: function () { walk(p); }, past: function () { past(p); } });
+  }
   function pick(id) {
     W = null; keepOn(false);
+    if (person(id).recovery) return recovering(person(id));
     var p = person(id), next = upNext(p), done = p.recent.some(function (x) { return x.date === S.today; });
     var mins = p.walk.minutes[Math.min(p.step.walk, p.walk.minutes.length - 1)], sr = sore(p);
     var mark = function (x) { return next === x && !done ? ' class="next"' : ''; }, tag = function (x) { return next === x && !done ? '⭐ ' : ''; };
@@ -221,21 +230,21 @@ mobile: true
     save('gpOutbox', read('gpOutbox', []).concat(s)); W = null; keepOn(false);
     var bad = s.feel === 'hurt' || s.feel === 'hard';
     screen('saved', '<div class="gw-narrow" style="text-align:center"><div class="gw-clock">' + (bad ? '💛' : '🎉') + '</div><h1>' + (bad ? 'Saved. Good call to say so.' : 'Saved. Nice work!') + '</h1><p>' +
-      (s.feel === 'hurt' ? 'Next time will be easier. Rest tomorrow, and call the doctor if the pain is severe, spreads or lasts more than a few days.' : bad ? 'Next time will be easier.' : 'That’s one more day toward the goal.') + '</p><button class="go" data-go="ok">See the leaderboard</button></div>',
+      (bad && person(s.person).recovery ? 'Tell your therapist or the surgeon’s office how it felt before you do more.' : s.feel === 'hurt' ? 'Next time will be easier. Rest tomorrow, and call the doctor if the pain is severe, spreads or lasts more than a few days.' : bad ? 'Next time will be easier.' : 'That’s one more day toward the goal.') + '</p><button class="go" data-go="ok">See the leaderboard</button></div>',
       { ok: function () { board(); refresh(); } });
     sync().catch(function () {});
   }
 
   /* ── Walks ── */
-  function walk(p) {
-    var k = Math.min(p.step.walk, p.walk.minutes.length - 1), notes = p.walk.note || [], note = notes[Math.min(k, notes.length - 1)], day = S.today, vest = false, feel = '';
-    screen('walk', '<div class="gw-narrow"><div class="gw-top"><h1>Log a walk</h1><button data-go="back">‹ Back</button></div><p>Aim for about <b>' + p.walk.minutes[k] + ' minutes</b>. You should be able to talk as you walk.</p>' + (note ? '<div class="gw-note">' + esc(note) + '</div>' : '') +
-      '<div class="gw-grid"><label>Minutes<input id="gw-m" type="number" inputmode="numeric" min="1" max="600" value="' + p.walk.minutes[k] + '"></label><div>Change<div style="display:flex;gap:.4em"><button data-go="add" data-v="-5" aria-label="5 minutes less">−5</button><button data-go="add" data-v="5" aria-label="5 minutes more">+5</button></div></div></div>' +
-      '<div class="gw-grid"><button class="on" data-go="day" data-v="0">Today</button><button data-go="day" data-v="1">Yesterday</button>' + (p.walk.vest ? '<button data-go="vest" aria-pressed="false">🦺 Wore the vest</button>' : '') + '</div><h2>How did it feel?</h2>' + feels() + '</div>',
+  function walk(p, therapy) {
+    var k = Math.min(p.step.walk, p.walk.minutes.length - 1), notes = p.walk.note || [], note = notes[Math.min(k, notes.length - 1)], day = S.today, vest = false, rec = !!p.recovery, mins = rec ? 5 : p.walk.minutes[k], what = therapy ? 'Therapy exercises' : 'Walk';
+    screen('walk', '<div class="gw-narrow"><div class="gw-top"><h1>' + (therapy ? 'Log therapy exercises' : 'Log a walk') + '</h1><button data-go="back">‹ Back</button></div>' + (rec ? '<p>Do as much as your therapist told you to, and no more.</p>' : '<p>Aim for about <b>' + mins + ' minutes</b>. You should be able to talk as you walk.</p>') + (note && !rec ? '<div class="gw-note">' + esc(note) + '</div>' : '') +
+      '<div class="gw-grid"><label>Minutes<input id="gw-m" type="number" inputmode="numeric" min="1" max="600" value="' + mins + '"></label><div>Change<div style="display:flex;gap:.4em"><button data-go="add" data-v="-5" aria-label="5 minutes less">−5</button><button data-go="add" data-v="5" aria-label="5 minutes more">+5</button></div></div></div>' +
+      '<div class="gw-grid"><button class="on" data-go="day" data-v="0">Today</button><button data-go="day" data-v="1">Yesterday</button>' + (p.walk.vest && !rec ? '<button data-go="vest" aria-pressed="false">🦺 Wore the vest</button>' : '') + '</div><h2>How did it feel?</h2>' + feels() + '</div>',
       { back: function () { pick(p.id); }, add: function (v) { var m = document.getElementById('gw-m'); m.value = Math.min(600, Math.max(1, (Math.round(+m.value) || 0) + +v)); },
         day: function (v, b) { var d = new Date(S.today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - v); day = d.toISOString().slice(0, 10); box.querySelectorAll('[data-go=day]').forEach(function (x) { x.classList.toggle('on', x === b); }); },
         vest: function (v, b) { vest = !vest; b.classList.toggle('on', vest); b.setAttribute('aria-pressed', vest); },
-        feel: function (f) { var m = Math.round(+document.getElementById('gw-m').value); if (!(m >= 1 && m <= 600)) { document.getElementById('gw-m').focus(); return; } log({ person: p.id, kind: 'walk', title: 'Walk', date: day, minutes: m, feel: f, vest: vest }); } });
+        feel: function (f) { var m = Math.round(+document.getElementById('gw-m').value); if (!(m >= 1 && m <= 600)) { document.getElementById('gw-m').focus(); return; } log({ person: p.id, kind: therapy ? 'gentle' : 'walk', title: what, date: day, minutes: m, feel: f, vest: vest }); } });
   }
 
   /* ── Past workouts ── */
