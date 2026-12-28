@@ -19,6 +19,13 @@ test('a hard or painful session drops a step, never below the first', () => {
   assert.equal(stepOf([...up, day(17, 'hard')], 4), 0);
   assert.equal(stepOf([day(0, 'hurt')], 4), 0);
 });
+test('days chosen to be easier or stronger', () => {
+  const up = [0, 3, 7, 10, 13, 14].map(n => day(n)), as = (n, effort, feel) => ({...day(n, feel), effort});
+  assert.equal(stepOf([0, 3, 7, 10, 13, 14].map(n => as(n, 'easy')), 4), 0);     // easier days don't move it up
+  assert.equal(stepOf([...up, as(17, 'strong', 'hard')], 4), 1);                  // doing extra and finding it hard doesn't move it down
+  assert.equal(stepOf([...up, as(17, 'strong', 'hurt')], 4), 0);                  // but pain always does
+  assert.equal(stepOf([...up, as(17, 'easy', 'hard')], 4), 0);
+});
 test('a person’s workout days come through untouched', () => assert.deepEqual(summary({people: [{...plan.people[0], days: [{id: 'a'}]}]}, [], '2027-01-06').people[0].days, [{id: 'a'}]));
 test('steps stop at the last one', () => assert.equal(stepOf(Array.from({length: 200}, (_, n) => day(n)), 2), 2));
 test('a day counts once and the score stops at 100', () => {

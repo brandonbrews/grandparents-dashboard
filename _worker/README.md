@@ -16,6 +16,8 @@ workout plans and the PIN never go in it.
 the steps after it. `from` and `to` limit a move to some steps. `easy` turns on sore spots until someone changes them.
 Moves are defined in `assets/js/gentle-moves.js`.
 
+**How someone feels.** `"adjust": true` on a person lets them pick an easier or a stronger day. It lasts for that day only.
+
 **After an operation.** Put a short note in a person's `recovery`. Their exercises are then hidden, and they log the therapist's
 exercises and walks instead. Take it out to bring the plan back, and lower their goal for those weeks in `goals`.
 

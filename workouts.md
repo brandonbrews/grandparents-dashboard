@@ -133,7 +133,22 @@ mobile: true
     var k = last ? p.days.map(function (d) { return d.name; }).indexOf(last.title) : -1;
     return p.days[(k + 1) % p.days.length].id;
   }
-  function sum(p, d) { var b = G.build(d.moves, p.step.strength, sore(p)); return plural(b.moves.length, 'exercise') + ', about ' + Math.max(3, Math.round(length(b.moves) / 60)) + ' minutes'; }
+  /* How much to do today, for people whose plan has `adjust`. It's chosen on this device and is back to usual the next day. */
+  var EFFORT = { easy: ['🐢 Taking it easy', 'A shorter walk without the vest, and fewer exercises.'], usual: ['🙂 As usual', ''], strong: ['💪 Feeling strong', 'A longer walk, and a few more of each exercise. Don’t add weight to the vest today.'] };
+  function effort(p) { var t = read('gpToday', {})[p.id]; return p.adjust && !p.recovery && t && t.date === S.today && EFFORT[t.effort] ? t.effort : 'usual'; }
+  function walkMinutes(p) {
+    var n = p.walk.minutes[Math.min(p.step.walk, p.walk.minutes.length - 1)], e = effort(p);
+    return e === 'usual' ? n : Math.max(5, Math.round(n * (e === 'easy' ? .6 : 1.3) / 5) * 5);
+  }
+  function build(p, d, kind) {
+    var e = kind === 'gentle' ? 'usual' : effort(p), b = G.build(d.moves, Math.max(0, p.step.strength - (e === 'easy' ? 1 : 0)), sore(p));
+    b.moves.forEach(function (m) {
+      if (e === 'easy') { m.sets = 1; if (m.reps) m.reps = Math.max(3, Math.round(m.reps * .7)); else m.secs = Math.max(5, Math.round(m.secs * .7 / 5) * 5); }
+      if (e === 'strong' && m.reps) m.reps = Math.ceil(m.reps * 1.25);   /* timed moves are mostly balance, so those stay as they are */
+    });
+    return b;
+  }
+  function sum(p, d) { var b = build(p, d); return plural(b.moves.length, 'exercise') + ', about ' + Math.max(3, Math.round(length(b.moves) / 60)) + ' minutes'; }
   function length(moves) { return moves.reduce(function (t, m) { var one = m.secs || m.reps * 5; return t + 35 + m.sets * one * (G.MOVES[m.id].each ? 2 : 1) + (m.sets - 1) * 45; }, 0); }
   /* After an operation: the surgeon's and therapist's exercises replace ours, and doing them or walking still counts. */
   function recovering(p) {
@@ -147,7 +162,7 @@ mobile: true
     W = null; keepOn(false);
     if (person(id).recovery) return recovering(person(id));
     var p = person(id), next = upNext(p), done = p.recent.some(function (x) { return x.date === S.today; });
-    var mins = p.walk.minutes[Math.min(p.step.walk, p.walk.minutes.length - 1)], sr = sore(p);
+    var mins = walkMinutes(p), sr = sore(p), eff = effort(p);
     var mark = function (x) { return next === x && !done ? ' class="next"' : ''; }, tag = function (x) { return next === x && !done ? '⭐ ' : ''; };
     screen('pick', '<div class="gw-top"><h1>' + esc(p.emoji + ' ' + p.name) + '</h1><button data-go="board">‹ Leaderboard</button></div>' +
       (done ? '<div class="gw-note">Today already counts. Resting now is a good choice.</div>' : '') +
@@ -155,10 +170,11 @@ mobile: true
       p.days.map(function (d) { return '<button data-go="plan" data-v="' + esc(d.id) + '"' + mark(d.id) + '>' + tag(d.id) + esc(d.name) + '<small>' + sum(p, d) + '</small></button>'; }).join('') +
       '<button data-go="walk"' + mark('walk') + '>' + tag('walk') + 'Log a walk<small>Aim for about ' + mins + ' minutes</small></button>' +
       '<button data-go="gentle">Gentle day<small>Easy moves in a chair</small></button></div></div>' +
-      '<div><h2>How are you today?</h2><div class="gw-pick"><button data-go="sore">🩹 ' + (sr.length ? 'Going easy on: ' + sr.map(function (a) { return G.AREAS[a].toLowerCase(); }).join(', ') : 'Is anything sore?') + '<small>Tap to change what to go easy on</small></button>' +
+      '<div><h2>How are you today?</h2>' + (p.adjust ? '<div class="gw-grid">' + Object.keys(EFFORT).map(function (e) { return '<button data-go="effort" data-v="' + e + '" class="' + (e === eff ? 'on' : '') + '" aria-pressed="' + (e === eff) + '">' + EFFORT[e][0] + '</button>'; }).join('') + '</div>' + (EFFORT[eff][1] ? '<p>' + EFFORT[eff][1] + '</p>' : '') : '') + '<div class="gw-pick"><button data-go="sore">🩹 ' + (sr.length ? 'Going easy on: ' + sr.map(function (a) { return G.AREAS[a].toLowerCase(); }).join(', ') : 'Is anything sore?') + '<small>Tap to change what to go easy on</small></button>' +
       '<button data-go="head">🤕 Headache, dizzy or unwell</button><button data-go="past">📖 Past workouts</button></div>' +
       '<p class="gw-dim">Exercises: step ' + (p.step.strength + 1) + ' of 5. Walking: step ' + (p.step.walk + 1) + ' of ' + p.walk.minutes.length + '. Steps go up slowly after workouts that feel fine.</p></div></div>',
       { board: board, plan: function (d) { plan(p, p.days.filter(function (x) { return x.id === d; })[0], 'strength'); }, gentle: function () { plan(p, { name: 'Gentle day', moves: p.gentle }, 'gentle'); },
+        effort: function (e) { var t = read('gpToday', {}); t[p.id] = { date: S.today, effort: e }; save('gpToday', t); pick(p.id); },
         walk: function () { walk(p); }, sore: function () { soreScreen(p); }, past: function () { past(p); },
         head: function () {
           screen('head', '<div class="gw-narrow"><h1>Rest today</h1><p>Skip the workout until it passes. Your goal leaves room for days off, so there’s nothing to make up.</p>' +
@@ -177,13 +193,13 @@ mobile: true
   /* ── A workout ── */
   function dose(m) { var e = G.MOVES[m.id].each; return (m.secs ? m.secs >= 60 && m.secs % 60 === 0 ? plural(m.secs / 60, 'minute') : m.secs + ' seconds' : plural(m.reps, 'time')) + (e ? ' each ' + e : ''); }
   function plan(p, d, kind) {
-    var b = G.build(d.moves, p.step.strength, sore(p));
+    var b = build(p, d, kind);
     screen('plan', '<div class="gw-top"><h1>' + esc(d.name) + '</h1><button data-go="back">‹ Back</button></div>' + (p.before ? '<div class="gw-note">' + esc(p.before) + '</div>' : '') +
       '<div class="gw-two" style="margin-top:0"><div><ol class="gw-list">' + b.moves.map(function (m) {
         return '<li><span aria-hidden="true">' + G.MOVES[m.id].emoji + '</span><div><b>' + G.MOVES[m.id].name + '</b><small>' + (m.sets > 1 ? m.sets + ' rounds of ' : '') + dose(m) + (m.was ? '. In place of ' + G.MOVES[m.was].name.toLowerCase() + ', to go easy on your ' + areas(m.why) : '') + '</small></div></li>';
       }).join('') + b.rested.map(function (m) { return '<li class="gw-dim"><span aria-hidden="true">💤</span><div>' + G.MOVES[m.id].name + '<small>Resting today, to go easy on your ' + areas(m.why) + '</small></div></li>'; }).join('') + '</ol></div>' +
       '<div><p>Have a sturdy chair, a clear counter and some water ready. Wear shoes with grip.</p>' + WARN + '<button class="go" data-go="start">Start</button></div></div>',
-      { back: function () { pick(p.id); }, start: function () { unlockSound(); W = { p: p, name: d.name, kind: kind, moves: b.moves, i: 0, set: 1, at: Date.now(), skipped: 0, did: 0 }; keepOn(true); move(); } });
+      { back: function () { pick(p.id); }, start: function () { unlockSound(); W = { p: p, effort: effort(p), name: d.name, kind: kind, moves: b.moves, i: 0, set: 1, at: Date.now(), skipped: 0, did: 0 }; keepOn(true); move(); } });
   }
   function areas(a) { return a.map(function (x) { return G.AREAS[x].toLowerCase(); }).join(' and '); }
   function move() {
@@ -223,7 +239,7 @@ mobile: true
     screen('finish', '<div class="gw-narrow"><h1>Well done, ' + esc(W.p.name) + '!</h1><p>How did that feel? This sets how much to do next time.</p>' + feels() + '</div>', { feel: store });
   }
   function feels() { return '<div class="gw-pick">' + Object.keys(FEEL).map(function (f) { return '<button data-go="feel" data-v="' + f + '">' + FEEL[f] + '</button>'; }).join('') + '</div>'; }
-  function store(feel) { log({ person: W.p.id, kind: W.kind, title: W.name, date: S.today, minutes: Math.min(600, Math.max(1, Math.round((Date.now() - W.at) / 60000))), feel: feel, vest: false }); }
+  function store(feel) { log({ person: W.p.id, effort: W.kind === 'strength' ? W.effort : 'usual', kind: W.kind, title: W.name, date: S.today, minutes: Math.min(600, Math.max(1, Math.round((Date.now() - W.at) / 60000))), feel: feel, vest: false }); }
 
   function log(s) {
     s.id = Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
@@ -237,14 +253,14 @@ mobile: true
 
   /* ── Walks ── */
   function walk(p, therapy) {
-    var k = Math.min(p.step.walk, p.walk.minutes.length - 1), notes = p.walk.note || [], note = notes[Math.min(k, notes.length - 1)], day = S.today, vest = false, rec = !!p.recovery, mins = rec ? 5 : p.walk.minutes[k], what = therapy ? 'Therapy exercises' : 'Walk';
-    screen('walk', '<div class="gw-narrow"><div class="gw-top"><h1>' + (therapy ? 'Log therapy exercises' : 'Log a walk') + '</h1><button data-go="back">‹ Back</button></div>' + (rec ? '<p>Do as much as your therapist told you to, and no more.</p>' : '<p>Aim for about <b>' + mins + ' minutes</b>. You should be able to talk as you walk.</p>') + (note && !rec ? '<div class="gw-note">' + esc(note) + '</div>' : '') +
+    var k = Math.min(p.step.walk, p.walk.minutes.length - 1), notes = p.walk.note || [], note = notes[Math.min(k, notes.length - 1)], day = S.today, vest = false, rec = !!p.recovery, mins = rec ? 5 : walkMinutes(p), eff = effort(p), what = therapy ? 'Therapy exercises' : 'Walk';
+    screen('walk', '<div class="gw-narrow"><div class="gw-top"><h1>' + (therapy ? 'Log therapy exercises' : 'Log a walk') + '</h1><button data-go="back">‹ Back</button></div>' + (rec ? '<p>Do as much as your therapist told you to, and no more.</p>' : '<p>Aim for about <b>' + mins + ' minutes</b>. You should be able to talk as you walk.</p>') + (eff === 'easy' ? '<div class="gw-note">Slow and short is a good walk today. Leave the vest off, and turn back whenever you like.</div>' : note && !rec ? '<div class="gw-note">' + esc(note) + (eff === 'strong' ? ' Don’t add weight today, since you’re walking longer.' : '') + '</div>' : '') +
       '<div class="gw-grid"><label>Minutes<input id="gw-m" type="number" inputmode="numeric" min="1" max="600" value="' + mins + '"></label><div>Change<div style="display:flex;gap:.4em"><button data-go="add" data-v="-5" aria-label="5 minutes less">−5</button><button data-go="add" data-v="5" aria-label="5 minutes more">+5</button></div></div></div>' +
-      '<div class="gw-grid"><button class="on" data-go="day" data-v="0">Today</button><button data-go="day" data-v="1">Yesterday</button>' + (p.walk.vest && !rec ? '<button data-go="vest" aria-pressed="false">🦺 Wore the vest</button>' : '') + '</div><h2>How did it feel?</h2>' + feels() + '</div>',
+      '<div class="gw-grid"><button class="on" data-go="day" data-v="0">Today</button><button data-go="day" data-v="1">Yesterday</button>' + (p.walk.vest && !rec && eff !== 'easy' ? '<button data-go="vest" aria-pressed="false">🦺 Wore the vest</button>' : '') + '</div><h2>How did it feel?</h2>' + feels() + '</div>',
       { back: function () { pick(p.id); }, add: function (v) { var m = document.getElementById('gw-m'); m.value = Math.min(600, Math.max(1, (Math.round(+m.value) || 0) + +v)); },
         day: function (v, b) { var d = new Date(S.today + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - v); day = d.toISOString().slice(0, 10); box.querySelectorAll('[data-go=day]').forEach(function (x) { x.classList.toggle('on', x === b); }); },
         vest: function (v, b) { vest = !vest; b.classList.toggle('on', vest); b.setAttribute('aria-pressed', vest); },
-        feel: function (f) { var m = Math.round(+document.getElementById('gw-m').value); if (!(m >= 1 && m <= 600)) { document.getElementById('gw-m').focus(); return; } log({ person: p.id, kind: therapy ? 'gentle' : 'walk', title: what, date: day, minutes: m, feel: f, vest: vest }); } });
+        feel: function (f) { var m = Math.round(+document.getElementById('gw-m').value); if (!(m >= 1 && m <= 600)) { document.getElementById('gw-m').focus(); return; } log({ person: p.id, effort: day === S.today ? eff : 'usual', kind: therapy ? 'gentle' : 'walk', title: what, date: day, minutes: m, feel: f, vest: vest }); } });
   }
 
   /* ── Past workouts ── */

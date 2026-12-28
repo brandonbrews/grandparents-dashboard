@@ -5,11 +5,14 @@ export const daysApart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 
 export const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d)) && addDays(d, 0) === d;
 
 // The step someone is on (0 = first). It goes up one after 6 sessions that went fine, but never sooner than two weeks
-// after the last change. A session that was too hard or hurt takes it down one straight away.
+// after the last change. A session that was too hard or hurt takes it down one straight away. Days someone chose to do
+// less don't move it up, and finding a day hard after choosing to do more doesn't move it down.
 export const STEP_SESSIONS = 6, STEP_DAYS = 14;
 export function stepOf(rows, most){
   let step = 0, good = 0, since = rows.length ? rows[0].date : '';
   for (const r of rows) {
+    const fine = r.feel === 'easy' || r.feel === 'good';
+    if (r.effort === 'easy' && fine || r.effort === 'strong' && r.feel === 'hard') continue;
     if (r.feel === 'hard' || r.feel === 'hurt') { step = Math.max(0, step - 1); good = 0; since = r.date; continue; }
     good++;
     if (step < most && good >= STEP_SESSIONS && daysApart(since, r.date) >= STEP_DAYS) { step++; good = 0; since = r.date; }

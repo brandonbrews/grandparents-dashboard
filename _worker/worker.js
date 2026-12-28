@@ -54,12 +54,12 @@ export default { async fetch(req, env){
   if (path === 'POST /log') {
     const s = await body(), ok = /^[\w-]{8,64}$/.test(s.id || '') && plan.people.some(p => p.id === s.person)
       && ['strength', 'walk', 'gentle'].includes(s.kind) && ['easy', 'good', 'hard', 'hurt'].includes(s.feel)
-      && isDate(s.date) && s.date <= today && daysApart(s.date, today) <= 31
+      && ['easy', 'usual', 'strong'].includes(s.effort ?? 'usual') && isDate(s.date) && s.date <= today && daysApart(s.date, today) <= 31
       && Number.isInteger(s.minutes) && s.minutes >= 1 && s.minutes <= 600 && typeof s.title === 'string' && s.title.length <= 80;
     if (!ok) return out({error: 'bad workout'}, 400);
     // The device makes the id, so sending the same workout again after a lost answer doesn't add it twice.
-    await db.prepare('INSERT OR IGNORE INTO sessions (id, date, person, kind, title, minutes, feel, vest) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(s.id, s.date, s.person, s.kind, s.title, s.minutes, s.feel, s.vest ? 1 : 0).run();
+    await db.prepare('INSERT OR IGNORE INTO sessions (id, date, person, kind, title, minutes, feel, vest, effort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(s.id, s.date, s.person, s.kind, s.title, s.minutes, s.feel, s.vest ? 1 : 0, s.effort ?? 'usual').run();
     return state();
   }
   if (path === 'POST /delete') {
