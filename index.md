@@ -89,6 +89,33 @@ title: Home
         letter-spacing: 6px; opacity: 0.8; color: #fff;
     }
 
+    /* ── WORKOUT STATUS — box in the top right, styled like the weather card ── */
+    #wk-box {
+        display: none; position: fixed; top: 28px; right: 28px; z-index: 20;
+        width: 420px;
+        background: rgba(0,0,0,0.5); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+        border-radius: 20px; border: 1px solid rgba(255,255,255,0.1);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        -webkit-tap-highlight-color: transparent;
+    }
+    #wk-box.ready { display: block; }
+    #wk-box a { display: block; padding: 18px 22px; color: #fff; text-decoration: none; }
+    .wkb-title { font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; opacity: 0.8; margin-bottom: 12px; }
+    #wk-mini { display: grid; gap: 14px; }
+    .wkm-chip { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px 12px; align-items: center; font-size: 1.5rem; }
+    .wkm-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wkm-count { font-size: 1.15rem; }
+    .wkm-bar { grid-column: 1 / -1; display: flex; gap: 5px; }
+    .wkm-seg { flex: 1; height: 12px; border-radius: 4px; background: rgba(255,255,255,0.18); }
+    .wkm-seg.on { background: var(--light); }
+    .wkm-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--light); box-shadow: 0 0 12px var(--light); }
+    .wkm-green  { --light: #3ddc84; }
+    .wkm-yellow { --light: #ffcc33; }
+    .wkm-red    { --light: #ff5c5c; }
+    /* With the workout box in the top right, the Daily Nature caption moves to the top left */
+    body.has-wk #nature-caption { right: auto; left: 84px; top: 22px; text-align: left; max-width: 40vw; }
+    body.has-wk .caption-desc { margin-left: 0; }
+
     /* ── BG SELECTOR — intentionally smaller/subtler than the main nav ── */
     .bg-selector {
         position: fixed; bottom: 112px; left: 50%;
@@ -166,6 +193,10 @@ title: Home
 <button id="arrow-next" class="photo-nav-arrow" onclick="handleNext()" aria-label="Next">&#10095;</button>
 
 <a id="upload-btn" href="{{ site.baseurl }}/upload" title="Upload photos" aria-label="Upload photos">📷</a>
+
+{% if site.show_workouts %}
+<div id="wk-box"><a href="{{ site.baseurl }}/workouts"><div class="wkb-title">💪 Workouts this week</div><div id="wk-mini"></div></a></div>
+{% endif %}
 
 <div class="bottom-ui">
     <div class="weather-box">
@@ -454,6 +485,50 @@ async function fetchNature() {
 
     var saved = localStorage.getItem(BASE_URL+'-bg-mode') || BG_MODES[0];
     setMode(saved);
+
+    /* ── Workout status — this week's active days per person ──
+     * Light: green = goal reached or on pace, yellow = a little behind, red = well behind.
+     * Today only counts against someone once it's over. Stays hidden until there's something to show. */
+    {% if site.show_workouts %}
+    (function () {
+        var API = '{{ site.workouts_api }}';
+
+        function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+        function light(p, today) {
+            var daysOver = (new Date(today + 'T12:00:00').getDay() + 6) % 7;   /* Mon = 0 ... Sun = 6 */
+            var behind = p.goal * daysOver / 7 - p.week;                       /* against an even pace */
+            return p.week >= p.goal || behind <= 0.5 ? 'green' : behind <= 1.5 ? 'yellow' : 'red';
+        }
+
+        function show(state) {
+            document.getElementById('wk-mini').innerHTML = state.people.map(function (p) {
+                var segs = '';
+                for (var k = 1; k <= p.goal; k++) segs += '<span class="wkm-seg' + (p.week >= k ? ' on' : '') + '"></span>';
+                return '<div class="wkm-chip wkm-' + light(p, state.today) + '"><span>' + esc(p.emoji) + '</span>' +
+                    '<span class="wkm-name">' + esc(p.name) + '</span>' +
+                    '<span class="wkm-count">' + p.week + ' of ' + p.goal + ' days</span><span class="wkm-dot"></span>' +
+                    '<span class="wkm-bar">' + segs + '</span></div>';
+            }).join('');
+            document.getElementById('wk-box').classList.add('ready');
+            document.body.classList.add('has-wk');
+        }
+
+        async function load() {
+            try {
+                var r = await fetch(API + '/state', { headers: { 'X-Device': window.deviceKey } });
+                if (r.status === 401) return window.relock();
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                show(await r.json());
+            } catch (e) {
+                console.warn('Workout status failed:', e);   /* keeps showing what it had */
+            }
+        }
+        load();
+        setInterval(load, 5 * 60 * 1000);
+    })();
+    {% endif %}
 
     !function(d,s,id){
         var js,fjs=d.getElementsByTagName(s)[0];
