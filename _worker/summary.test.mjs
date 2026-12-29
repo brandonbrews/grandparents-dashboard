@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {summary, stepOf, monday} from './summary.js';
+import {summary, stepOf, monday, ownExercise} from './summary.js';
 
 const day = (n, feel = 'good') => ({date: new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10), feel});
 const plan = {people: [
@@ -40,3 +40,10 @@ test('raising the goal later leaves past weeks alone', () => {
   const [one] = summary(plan, rows, '2027-02-03').people;
   assert.deepEqual([one.goal, one.weeksMet, one.score, one.streak], [4, 1, 75, 1]);
 });
+test('own exercises are checked and trimmed', () => {
+  const ok = {id: 'abcdefgh', unit: 'reps', n: 10, sets: 2};
+  assert.deepEqual(ownExercise({...ok, move: 'leg_raise', name: 'ignored'}), {...ok, move: 'leg_raise'});
+  assert.deepEqual(ownExercise({...ok, name: ' Towel stretch ', extra: 1}), {...ok, name: 'Towel stretch', note: '', each: false});
+  for (const bad of [null, {}, ok, {...ok, name: '  '}, {...ok, name: 'x'.repeat(61)}, {...ok, move: '<b>'}, {...ok, move: 'a', n: 0}, {...ok, move: 'a', sets: 1.5}, {...ok, move: 'a', unit: 'miles'}]) assert.equal(ownExercise(bad), null);
+});
+test('own exercises reach the right person', () => assert.deepEqual(summary(plan, [], '2027-01-06', {two: [{id: 'a'}]}).people.map(p => p.own.length), [0, 1]));

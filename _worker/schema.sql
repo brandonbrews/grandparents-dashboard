@@ -1,5 +1,5 @@
 -- Tables for the grandparents-workouts worker (Cloudflare D1).
-CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- 'plan': names and workouts, as JSON
+CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- 'plan': names and workouts, as JSON; 'own:<person>': exercises they added
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY, date TEXT NOT NULL, person TEXT NOT NULL,
   kind TEXT NOT NULL,          -- strength, walk or gentle
