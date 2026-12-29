@@ -4,7 +4,7 @@
 //
 // A device sends the PIN once and gets a long random key back, which it uses from then on. Only a keyed hash of that key
 // is stored, made with the PIN, so changing the PIN signs every device out.
-import {summary, isDate, daysApart} from './summary.js';
+import {summary, isDate, daysApart, ownExercise, OWN_MOST} from './summary.js';
 
 const HOUR = 3600e3, PER_IP = 5, IN_ALL = 20;   // wrong PINs allowed in an hour: from one address, and from everywhere together
 const EASY = /^(\d)\1{5}$|^(\d\d)\2\2$|^(\d{3})\3$|^(012345|123456|234567|345678|456789|567890|987654|876543|765432|654321|543210)$/;
@@ -48,7 +48,10 @@ export default { async fetch(req, env){
   const saved = await db.prepare("SELECT value FROM config WHERE key = 'plan'").first();
   if (!saved) return out({error: 'no plan yet'}, 503);
   const plan = JSON.parse(saved.value), today = new Date().toLocaleDateString('en-CA', {timeZone: 'America/Los_Angeles'});
-  const state = async () => out(summary(plan, (await db.prepare('SELECT * FROM sessions ORDER BY date, rowid').all()).results, today));
+  const state = async () => {
+    const [rows, own] = await db.batch([db.prepare('SELECT * FROM sessions ORDER BY date, rowid'), db.prepare("SELECT key, value FROM config WHERE key LIKE 'own:%'")]);
+    return out(summary(plan, rows.results, today, Object.fromEntries(own.results.map(r => [r.key.slice(4), JSON.parse(r.value)]))));
+  };
 
   if (path === 'GET /state') return state();
   if (path === 'POST /log') {
@@ -64,6 +67,17 @@ export default { async fetch(req, env){
   }
   if (path === 'POST /delete') {
     await db.prepare('DELETE FROM sessions WHERE id = ?').bind(String((await body()).id || '')).run();
+    return state();
+  }
+  // Someone's own exercises: add (or change, if the id is there already) or remove one at a time.
+  if (path === 'POST /own') {
+    const b = await body(), add = b.add === undefined ? null : ownExercise(b.add), key = 'own:' + b.person;
+    if (!plan.people.some(p => p.id === b.person) || !add && typeof b.remove !== 'string') return out({error: 'bad exercise'}, 400);
+    const row = await db.prepare('SELECT value FROM config WHERE key = ?').bind(key).first(), list = row ? JSON.parse(row.value) : [];
+    const at = list.findIndex(x => x.id === (add ? add.id : b.remove));
+    if (add && at < 0 && list.length >= OWN_MOST) return out({error: 'That’s as many as fit. Remove one first.'}, 400);
+    if (add) list.splice(at < 0 ? list.length : at, at < 0 ? 0 : 1, add); else if (at >= 0) list.splice(at, 1);
+    await db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').bind(key, JSON.stringify(list)).run();
     return state();
   }
   return out({error: 'not found'}, 404);

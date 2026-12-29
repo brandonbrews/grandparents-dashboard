@@ -18,6 +18,8 @@ Moves are defined in `assets/js/gentle-moves.js`.
 
 **How someone feels.** `"adjust": true` on a person lets them pick an easier or a stronger day, and `"adjust": "easier"` only an easier one. It lasts for that day only.
 
+**Exercises people add.** Each person has a "My exercises" list, saved in `config` under `own:<person>`. Doing them counts for the day but doesn't move their step, and sore spots don't change them.
+
 **After an operation.** Put a short note in a person's `recovery`. Their exercises are then hidden, and they log the therapist's
 exercises and walks instead. Take it out to bring the plan back, and lower their goal for those weeks in `goals`.
 

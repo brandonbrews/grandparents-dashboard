@@ -41,7 +41,8 @@
   var FREE = o(STAND, { aN: { a: [98, 80] }, aF: { a: [84, 78] } });
   var SIT = { hip: [36, 72], torso: -92, tN: 0, tF: 0, lN: { t: [57, 92] }, lF: { t: [55, 92] }, aN: { t: [52, 68] }, aF: { t: [50, 68] } };
   var FRONT = { hip: [50, 52.5], torso: -90, hw: 4, sw: 8, kb: -1, lN: { t: [45, 92] }, lF: { t: [55, 92] }, aN: { t: [38, 49] }, aF: { t: [62, 49] }, eb: 1 };
-  var COUNTER = { counter: [59, 50] }, BACKCOUNTER = { back: 50 }, CHAIR = { chair: 36 };
+  var LIE = { hip: [50, 87], torso: 180, tN: 0, tF: 0, lN: { a: [0, 0] }, lF: { a: [0, 0] }, aN: { a: [6, 0] }, aF: { a: [6, 0] } }, KNEEUP = o(LIE, { lF: { t: [77, 87] }, tF: 42 });
+  var BED = { bed: 1 }, COUNTER = { counter: [59, 50] }, BACKCOUNTER = { back: 50 }, CHAIR = { chair: 36 };
 
   /* kf: poses in order, looping. t: seconds to reach the next pose. wait: seconds held first. say: label on the way. */
   var FIG = {
@@ -72,6 +73,13 @@
       t: [2, 1.4], wait: [0.3, 0.3], say: ['Lower slowly…', 'Push away…'], props: { counter: [70, 57] } },
     step_up: { kf: [STAND, o(STAND, { lN: { t: [58, 79] } }), o(STAND, { hip: [54, 46], lN: { t: [59, 83] }, lF: { t: [47, 90] }, tF: 25 }), o(STAND, { hip: [58, 43.5], lN: { t: [59, 83] }, lF: { t: [57, 83] }, aN: { t: [66, 40] }, aF: { t: [67, 40] } }), o(STAND, { hip: [54, 46], lN: { t: [59, 83] }, lF: { t: [47, 90] }, tF: 25 }), o(STAND, { lN: { t: [58, 79] } })],
       t: [0.8, 0.7, 1, 1, 0.7, 0.8], wait: [0.3, 0, 0, 0.6, 0, 0], say: ['One foot up…', 'Step up…', 'Stand tall', 'One foot down…', 'Other foot down', ''], props: { step: [53, 72, 84], rail: 1 } },
+    counter_squat: { kf: [STAND, o(STAND, { hip: [36, 65], torso: -62, tilt: -10 })], t: [2, 1.5], wait: [0.4, 0.5], say: ['Sit back slowly…', 'Stand up tall…'], props: COUNTER },
+    chair_push: { kf: [o(SIT, { aN: { t: [44, 62] }, aF: { t: [45, 62] } }), o(SIT, { hip: [37, 65], torso: -88, aN: { t: [44, 62] }, aF: { t: [45, 62] } })], t: [1.4, 1.8], wait: [0.4, 1.5], say: ['Push down, lift up…', 'Lower slowly…'], props: { chair: 36, arms: 36 } },
+    lying_squeeze: { kf: [o(LIE, { lN: { t: [89.5, 87] }, tN: 8 }), o(LIE, { lN: { a: [0, 0] }, tN: -18 })], t: [1, 1.2], wait: [0.6, 5], say: ['Press your knee down…', 'Let go…'], props: BED },
+    glute_squeeze: { kf: [LIE, o(LIE, { hip: [50, 85.8] })], t: [1, 1.2], wait: [0.6, 5], say: ['Squeeze your buttocks…', 'Let go…'], props: BED },
+    heel_slide: { kf: [LIE, o(LIE, { lN: { t: [74, 87] }, tN: 25 })], t: [2, 2], wait: [0.3, 1], say: ['Slide your heel up…', 'Slide it back…'], props: BED },
+    leg_raise: { kf: [KNEEUP, o(KNEEUP, { lN: { a: [-20, -20] }, tN: -10 })], t: [1.6, 2], wait: [0.4, 2], say: ['Lift, knee straight…', 'Lower slowly…'], props: BED },
+    short_arc: { kf: [o(KNEEUP, { lN: { a: [-24, 24] } }), o(KNEEUP, { lN: { a: [-24, -20] }, tN: -10 })], t: [1.4, 2], wait: [0.4, 5], say: ['Straighten your knee…', 'Lower slowly…'], props: { bed: 1, roll: [68, 85.5] } },
     calf_stretch: { kf: [{ hip: [53, 57], torso: -72, tN: 0, tF: 0, lN: { t: [58, 92] }, lF: { t: [32, 91] }, aN: { t: [80, 36] }, aF: { t: [80, 34] }, eb: 1 }, { hip: [54, 57.2], torso: -72, tN: 0, tF: 0, lN: { t: [58, 92] }, lF: { t: [32, 91] }, aN: { t: [80, 36] }, aF: { t: [80, 34] }, eb: 1 }], t: [2, 2], say: ['Hold, gently…', 'Breathe…'], props: { wall: 82 } }
   };
 
@@ -116,10 +124,29 @@
       how: ['Hands on the edge of a fixed counter, feet stepped back.', 'Body straight, lower your chest toward the counter.', 'Push yourself back.'], care: 'Use a counter that can’t move, never a table or chair.' },
     step_up: { name: 'Step-ups', emoji: '🪜', loads: ['knees', 'hips', 'ankles', 'back'], instead: ['sit_stand', 'knee_extend', 'heel_raise', 'ankle_pumps'], dose: { reps: 5 }, each: 'leg',
       how: ['Use the bottom stair and hold the rail.', 'Step up with one foot, then the other.', 'Step down slowly. Switch the leading foot halfway.'], care: 'Whole foot on the step. Always hold the rail.' },
+    counter_squat: { name: 'Counter squats', emoji: '🏋️', loads: ['knees', 'hips', 'back'], instead: ['heel_raise', 'knee_extend', 'thigh_squeeze', 'seated_march'], dose: { reps: 8 },
+      how: ['Stand at the counter, hands on it, feet hip-width apart.', 'Sit back as if there’s a chair behind you, only as low as feels good.', 'Push through your heels to stand tall.'], care: 'Keep your heels down. Go less deep if your knees complain.' },
+    chair_push: { name: 'Chair push-ups', emoji: '💺', loads: ['shoulders', 'wrists'], instead: ['blade_squeeze', 'ankle_pumps'], dose: { reps: 5 },
+      how: ['Sit in a sturdy chair with arms, hands on the armrests.', 'Push down to lift yourself a few inches. Your legs can help.', 'Hold for up to 5 seconds, then lower slowly.'], care: 'Put the chair against a wall so it can’t slide.' },
+    lying_squeeze: { name: 'Thigh squeeze, lying down', emoji: '🛏️', loads: [], instead: [], dose: { reps: 5 }, each: 'leg',
+      how: ['Lie on your back, legs straight.', 'Tighten the top of your thigh and press the back of your knee down.', 'Hold for 5 seconds, then let go.'], care: 'Also called a quad set. It should feel like the muscle working, not pain in the knee.' },
+    glute_squeeze: { name: 'Buttock squeeze, lying down', emoji: '🛏️', loads: [], instead: [], dose: { reps: 5 },
+      how: ['Lie on your back, legs straight.', 'Squeeze your buttocks together.', 'Hold for 5 seconds, then let go.'], care: 'Keep your back relaxed on the bed.' },
+    heel_slide: { name: 'Heel slides', emoji: '🛏️', loads: ['knees'], instead: ['lying_squeeze', 'ankle_pumps'], dose: { reps: 5 }, each: 'leg',
+      how: ['Lie on your back, legs straight, kneecap pointing up.', 'Slide your heel along the bed toward you to bend your knee.', 'Slide it back until your leg is straight.'], care: 'Go to a mild stretch, never into sharp pain.' },
+    leg_raise: { name: 'Straight leg raises', emoji: '🛏️', loads: ['hips', 'back'], instead: ['lying_squeeze', 'ankle_pumps'], dose: { reps: 5 }, each: 'leg',
+      how: ['Lie on your back with your other knee bent, foot flat.', 'Keep this knee straight and lift the leg, no higher than 12 inches.', 'Hold for a few seconds, then lower it slowly.'], care: 'Stop if it pulls in your back.' },
+    short_arc: { name: 'Lying kicks over a towel roll', emoji: '🛏️', loads: ['knees'], instead: ['lying_squeeze', 'ankle_pumps'], dose: { reps: 5 }, each: 'leg',
+      how: ['Lie on your back with a rolled towel or blanket under your knee.', 'Lift your foot until your knee is straight. The knee stays on the roll.', 'Hold for 5 seconds, then lower it slowly.'], care: 'Also called short arc quads. Stop short of straight if it hurts.' },
     calf_stretch: { name: 'Calf stretch at the wall', emoji: '🧘', loads: ['ankles'], instead: ['breathe'], dose: { secs: 20 }, each: 'side',
       how: ['Hands on the wall, one foot back.', 'Keep your back heel down and lean in a little.', 'Hold a gentle stretch. Then switch.'], care: 'It should feel like a mild pull, never a pain.' }
   };
   var AREAS = { neck: 'Neck', shoulders: 'Shoulders', wrists: 'Wrists', back: 'Back', hips: 'Hips', knees: 'Knees', ankles: 'Ankles or feet' };
+
+  /* For choosing extra exercises. The first group is done lying down. */
+  var GROUPS = [['For the knee, lying down', ['lying_squeeze', 'heel_slide', 'leg_raise', 'short_arc', 'glute_squeeze']],
+    ['In a chair', ['ankle_pumps', 'thigh_squeeze', 'knee_bend', 'knee_extend', 'chair_push', 'seated_march', 'sit_stand', 'blade_squeeze', 'breathe']],
+    ['Standing', ['heel_raise', 'toe_raise', 'stand_march', 'counter_squat', 'side_leg', 'side_steps', 'step_up', 'wall_push', 'counter_push', 'heel_toe_stand', 'one_leg', 'heel_toe_walk', 'calf_stretch']]];
 
   /* One day's exercises at someone's step (0 = first), changed to go easy on sore joints. A move that loads one is
      replaced by the first stand-in that doesn't and isn't already there, or left out. */
@@ -163,6 +190,9 @@
     ctx.lineCap = ctx.lineJoin = 'round';
     line([[4, 95.5], [96, 95.5]], COL.prop, 1.5);
     if (pr.chair) { var c = pr.chair; line([[c - 9, 77], [c + 11, 77]], COL.prop, 4); line([[c - 9, 77], [c - 12, 42]], COL.prop, 4); line([[c - 9, 79], [c - 9, 94]], COL.prop, 3); line([[c + 10, 79], [c + 10, 94]], COL.prop, 3); }
+    if (pr.arms) line([[pr.arms - 9, 63.5], [pr.arms + 10, 63.5], [pr.arms + 10, 77]], COL.edge, 2.5);
+    if (pr.bed) line([[3, 92], [97, 92]], COL.edge, 3);
+    if (pr.roll) { ctx.fillStyle = COL.prop; ctx.beginPath(); ctx.arc(ox + pr.roll[0] * s, oy + pr.roll[1] * s, 5 * s, 0, 7); ctx.fill(); }
     if (pr.counter) { var x = pr.counter[0], y = pr.counter[1]; line([[x, y], [94, y]], COL.edge, 3); line([[x + 5, y + 3], [x + 5, 94]], COL.prop, 2.5); line([[92, y + 3], [92, 94]], COL.prop, 2.5); }
     if (pr.back) { line([[8, pr.back], [92, pr.back]], COL.edge, 3); line([[12, pr.back + 3], [12, 94]], COL.prop, 2.5); line([[88, pr.back + 3], [88, 94]], COL.prop, 2.5); }
     if (pr.wall) line([[pr.wall, 14], [pr.wall, 95]], COL.edge, 3);
@@ -185,6 +215,6 @@
     var label = document.getElementById('figsay'); if (label && label.textContent !== at.say) label.textContent = at.say;
     raf = requestAnimationFrame(frame);
   }
-  window.Gentle = { MOVES: MOVES, AREAS: AREAS, FIG: FIG, build: build, draw: draw, poseAt: poseAt,
+  window.Gentle = { MOVES: MOVES, AREAS: AREAS, GROUPS: GROUPS, FIG: FIG, build: build, draw: draw, poseAt: poseAt,
     animate: function () { born = performance.now(); if (!raf) raf = requestAnimationFrame(frame); } };
 })();
